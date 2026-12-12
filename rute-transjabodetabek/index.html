@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>route flow — Optimasi Rute KRL, KAI &amp; TransJakarta Jabodetabek</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="rf-shell">
+    <!-- Left Navigation Sidebar (4 Menus) -->
+    <aside class="rf-sidebar" id="rfSidebar">
+      <div class="rf-sidebar-top">
+        <div class="rf-brand" id="brandHomeBtn" role="button" tabindex="0">
+          <div class="rf-brand-logo">
+            <span class="rf-logo-dot"></span>
+            <span class="rf-logo-text">route <strong>flow</strong></span>
+          </div>
+          <span class="rf-brand-sub">Jabodetabek Transit</span>
+        </div>
+
+        <nav class="rf-nav" aria-label="Menu Utama">
+          <button class="rf-nav-item active" data-view="plan" type="button">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8" />
+              <path d="M21 21l-4.35-4.35" />
+            </svg>
+            <span>Rencanakan</span>
+          </button>
+
+          <button class="rf-nav-item" data-view="network" type="button">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6" />
+              <line x1="8" y1="2" x2="8" y2="18" />
+              <line x1="16" y1="6" x2="16" y2="22" />
+            </svg>
+            <span>Jaringan KRL</span>
+          </button>
+
+          <button class="rf-nav-item" data-view="schedule" type="button">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <polyline points="12 6 12 12 16 14" />
+            </svg>
+            <span>Jadwal kereta</span>
+          </button>
+
+          <button class="rf-nav-item" data-view="saved" type="button">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+            </svg>
+            <span>Tersimpan</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="rf-sidebar-footer">
+        <div class="rf-sidebar-card">
+          <div class="rf-sc-title">Operasional Terpadu</div>
+          <div class="rf-sc-desc">KRL Commuter Line, KAI Bandara &amp; TransJakarta BRT (04:15 – 23:45 WIB).</div>
+        </div>
+        <button id="sidebarThemeBtn" class="rf-theme-switch" type="button">
+          <span id="themeIcon">🌙</span>
+          <span id="themeLabel">Night shift</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Mobile Top Bar -->
+    <div class="rf-mobile-bar">
+      <button id="mobileMenuBtn" class="rf-icon-btn" type="button" aria-label="Buka menu">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="3" y1="6" x2="21" y2="6" />
+          <line x1="3" y1="12" x2="21" y2="12" />
+          <line x1="3" y1="18" x2="21" y2="18" />
+        </svg>
+      </button>
+      <span class="rf-mobile-brand">route <strong>flow</strong></span>
+      <button id="mobileThemeBtn" class="rf-icon-btn" type="button" aria-label="Ganti tema">🌓</button>
+    </div>
+
+    <!-- Main Workspace -->
+    <main class="rf-main">
+      <!-- Top Utility Bar -->
+      <header class="rf-topbar">
+        <div class="rf-date-wrap">
+          <div class="rf-date-day" id="headerDateLabel">Sabtu, 12 Desember 2026</div>
+          <div class="rf-date-sub">Optimasi rute transportasi umum Jabodetabek</div>
+        </div>
+        <div class="rf-topbar-right">
+          <button id="headerThemeBtn" class="rf-pill-btn" type="button" title="Ubah Night shift / Light">
+            <span id="headerThemeDot">🌙</span>
+            <span id="headerThemeText">Night shift</span>
+          </button>
+          <div class="rf-clock-pill">
+            <span class="rf-status-dot"></span>
+            <span id="liveClockDisplay" class="mono">22:30 WIB</span>
+            <span class="rf-clock-sep">•</span>
+            <span id="peakPeriodBadge" class="rf-peak-tag">Normal</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- VIEW 1A: RENCANAKAN (HOME) -->
+      <section class="rf-view active" id="viewPlan">
+        <!-- Hero Banner -->
+        <div class="rf-hero-card">
+          <svg class="rf-hero-art" viewBox="0 0 900 280" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <defs>
+              <linearGradient id="skyGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#091124" />
+                <stop offset="55%" stop-color="#112244" />
+                <stop offset="100%" stop-color="#1e3a6d" />
+              </linearGradient>
+              <linearGradient id="trainBody" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#e2e8f0" />
+                <stop offset="100%" stop-color="#94a3b8" />
+              </linearGradient>
+              <radialGradient id="headlight" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#fef08a" stop-opacity="0.95" />
+                <stop offset="100%" stop-color="#fef08a" stop-opacity="0" />
+              </radialGradient>
+            </defs>
+            <rect width="900" height="280" fill="url(#skyGrad)" />
+            <!-- Distant City Skyline -->
+            <g fill="#0f1b33" opacity="0.85">
+              <rect x="440" y="70" width="38" height="170" />
+              <rect x="488" y="45" width="46" height="195" />
+              <rect x="545" y="90" width="34" height="150" />
+              <rect x="590" y="35" width="52" height="205" />
+              <rect x="655" y="65" width="44" height="175" />
+              <rect x="710" y="80" width="40" height="160" />
+              <rect x="765" y="50" width="58" height="190" />
+              <rect x="835" y="95" width="45" height="145" />
+            </g>
+            <!-- Canopy & Station Lights -->
+            <polygon points="420,30 900,0 900,45 450,62" fill="#1e293b" opacity="0.9" />
+            <ellipse cx="560" cy="60" rx="50" ry="18" fill="#60a5fa" opacity="0.18" />
+            <ellipse cx="720" cy="48" rx="60" ry="20" fill="#93c5fd" opacity="0.2" />
+            <!-- Elevated Viaduct & Platform -->
+            <polygon points="360,235 900,190 900,280 320,280" fill="#0f172a" />
+            <line x1="360" y1="235" x2="900" y2="190" stroke="#f59e0b" stroke-width="2.5" opacity="0.65" />
+            <!-- Modern KRL Commuter Train -->
+            <g transform="translate(470, 108)">
+              <path d="M24,25 L430,2 L430,96 L8,118 C2,118 0,110 2,102 L14,42 C16,32 20,26 24,25 Z" fill="url(#trainBody)" />
+              <!-- Red KRL Accent Stripe -->
+              <path d="M10,82 L430,60 L430,74 L7,96 Z" fill="#e11d48" />
+              <path d="M12,76 L430,54 L430,59 L10,81 Z" fill="#f59e0b" />
+              <!-- Front Windshield & Side Windows -->
+              <path d="M22,34 L72,30 L68,66 L14,70 Z" fill="#0f172a" />
+              <rect x="92" y="29" width="44" height="28" rx="4" transform="skewY(-3.1)" fill="#1e293b" />
+              <rect x="150" y="29" width="44" height="28" rx="4" transform="skewY(-3.1)" fill="#1e293b" />
+              <rect x="208" y="29" width="44" height="28" rx="4" transform="skewY(-3.1)" fill="#1e293b" />
+              <rect x="266" y="29" width="44" height="28" rx="4" transform="skewY(-3.1)" fill="#1e293b" />
+              <rect x="324" y="29" width="44" height="28" rx="4" transform="skewY(-3.1)" fill="#1e293b" />
+              <!-- Glowing Headlights -->
+              <circle cx="24" cy="100" r="24" fill="url(#headlight)" />
+              <circle cx="56" cy="98" r="20" fill="url(#headlight)" />
+              <circle cx="24" cy="100" r="4.5" fill="#fef9c3" />
+              <circle cx="56" cy="98" r="4" fill="#fef9c3" />
+            </g>
+          </svg>
+          <div class="rf-hero-overlay"></div>
+          <div class="rf-hero-content">
+            <div class="rf-hero-pill">
+              <span>⚡</span> Optimasi Rute KRL, KAI &amp; TransJakarta
+            </div>
+            <h1 class="rf-hero-title">Mau Kemana<br />Kamu Hari Ini?</h1>
+            <p class="rf-hero-desc">
+              Hindari rute memutar &amp; transit berulang. Dapatkan estimasi waktu tercepat, jam keberangkatan berikutnya, dan panduan stasiun atau halte secara akurat.
+            </p>
+          </div>
+        </div>
+
+        <!-- Planner Search Card -->
+        <div class="rf-card rf-search-card">
+          <div class="rf-search-header">
+            <span class="rf-section-eyebrow">SIAP PERJALANAN</span>
+            <div class="rf-search-controls-inline">
+              <div class="rf-inline-field">
+                <label for="departureTimeInput">Jam</label>
+                <input id="departureTimeInput" type="time" class="mono" />
+                <button id="setNowBtn" class="rf-mini-btn" type="button">Sekarang</button>
+              </div>
+              <div class="rf-inline-field">
+                <label for="routePrefSelect">Prioritas</label>
+                <select id="routePrefSelect">
+                  <option value="fastest">Tercepat (Optimal)</option>
+                  <option value="least_transfer">Minim Transit</option>
+                  <option value="krl_priority">Prioritas KRL / KAI</option>
+                  <option value="tj_priority">Prioritas TransJakarta</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="rf-search-row">
+            <!-- Origin -->
+            <div class="rf-input-box" id="originGroup">
+              <div class="rf-input-meta">
+                <span class="rf-dot rf-dot-a"></span>
+                <label for="originInput">DARI</label>
+              </div>
+              <div class="rf-input-inner">
+                <input
+                  id="originInput"
+                  type="text"
+                  autocomplete="off"
+                  placeholder="Lokasi awal / stasiun / halte..."
+                />
+                <button id="pickOriginMapBtn" class="rf-pin-btn" type="button" title="Pilih lokasi awal di peta">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                    <circle cx="12" cy="10" r="3" />
+                  </svg>
+                </button>
+              </div>
+              <div class="rf-autocomplete" id="originDropdown"></div>
+            </div>
+
+            <!-- Swap -->
+            <button id="swapBtn" class="rf-swap-btn" type="button" title="Tukar lokasi awal dan tujuan">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M7 16V4M7 4L3 8M7 4l4 4M17 8v12M17 20l4-4M17 20l-4-4" />
+              </svg>
+            </button>
+
+            <!-- Destination -->
+            <div class="rf-input-box" id="destGroup">
+              <div class="rf-input-meta">
+                <span class="rf-dot rf-dot-b"></span>
+                <label for="destInput">KE</label>
+              </div>
+              <div class="rf-input-inner">
+                <input
+                  id="destInput"
+                  type="text"
+                  autocomplete="off"
+                  placeholder="Tujuan akhir / kantor / kampus..."
+                />
+                <button id="pickDestMapBtn" class="rf-pin-btn" type="button" title="Pilih lokasi tujuan di peta">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                    <circle cx="12" cy="10" r="3" />
+                  </svg>
+                </button>
+              </div>
+              <div class="rf-autocomplete" id="destDropdown"></div>
+            </div>
+
+            <!-- Submit -->
+            <button id="findRouteBtn" class="rf-btn-primary rf-search-submit" type="button">
+              <span>Temukan rute</span>
+              <span>→</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Bottom 2-Col Home Grid -->
+        <div class="rf-home-grid">
+          <div class="rf-card">
+            <div class="rf-card-head">
+              <div>
+                <h2 class="rf-card-title">Kemana berikutnya?</h2>
+                <p class="rf-card-sub">Rute komuter populer dengan efisiensi waktu terbaik</p>
+              </div>
+            </div>
+            <div class="rf-quick-list" id="homeQuickPresets">
+              <button type="button" class="rf-quick-row" data-from="Universitas Indonesia (UI Depok)" data-to="SCBD / Pacific Place">
+                <div class="rf-quick-left">
+                  <span class="rf-quick-badge krl">KRL + TJ</span>
+                  <div>
+                    <div class="rf-quick-name">UI Depok → SCBD / Pacific Place</div>
+                    <div class="rf-quick-meta">Via Stasiun Cawang / TransJakarta Koridor 6 &amp; 9</div>
+                  </div>
+                </div>
+                <span class="rf-quick-arrow">→</span>
+              </button>
+
+              <button type="button" class="rf-quick-row" data-from="Stasiun Manggarai (Hub Sentral)" data-to="Stasiun Jakarta Kota">
+                <div class="rf-quick-left">
+                  <span class="rf-quick-badge krl">KRL Bogor</span>
+                  <div>
+                    <div class="rf-quick-name">Manggarai → Jakarta Kota</div>
+                    <div class="rf-quick-meta">Langsung 0 transit • Lewat Cikini, Gondangdia, Juanda</div>
+                  </div>
+                </div>
+                <span class="rf-quick-arrow">→</span>
+              </button>
+
+              <button type="button" class="rf-quick-row" data-from="Stasiun Bekasi" data-to="Blok M Square">
+                <div class="rf-quick-left">
+                  <span class="rf-quick-badge tj">KRL + TJ 1</span>
+                  <div>
+                    <div class="rf-quick-name">Stasiun Bekasi → Blok M Square</div>
+                    <div class="rf-quick-meta">Via Sudirman &amp; Dukuh Atas (Terowongan Kendal)</div>
+                  </div>
+                </div>
+                <span class="rf-quick-arrow">→</span>
+              </button>
+
+              <button type="button" class="rf-quick-row" data-from="Stasiun Serpong" data-to="Monas (Monumen Nasional)">
+                <div class="rf-quick-left">
+                  <span class="rf-quick-badge green">Serpong</span>
+                  <div>
+                    <div class="rf-quick-name">Stasiun Serpong → Monas</div>
+                    <div class="rf-quick-meta">Via Kebayoran Skybridge atau Tanah Abang</div>
+                  </div>
+                </div>
+                <span class="rf-quick-arrow">→</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="rf-card rf-info-highlight">
+            <div class="rf-info-badge">SMART TRANSIT GUIDE</div>
+            <h2 class="rf-info-title">Siap naik.<br />Tenang di jalan.</h2>
+            <p class="rf-info-body">
+              Route Flow membandingkan seluruh kombinasi KRL, KA Bandara, dan koridor BRT TransJakarta untuk memangkas waktu tunggu dan mencegah transit memutar.
+            </p>
+            <ul class="rf-info-list">
+              <li><span>✓</span> Rekomendasi jalan &amp; akses first-mile ke stasiun/halte terdekat</li>
+              <li><span>✓</span> Estimasi jam keberangkatan &amp; headway real-time jam sibuk</li>
+              <li><span>✓</span> Peta interaktif &amp; daftar lengkap stasiun/halte yang dilewati</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 1B: HASIL RUTE -->
+      <section class="rf-view" id="viewResult">
+        <div class="rf-result-topbar">
+          <div>
+            <button id="backToPlanBtn" class="rf-back-link" type="button">← Ubah pencarian</button>
+            <h1 class="rf-result-title" id="resultRouteTitle">Manggarai → Jakarta Kota</h1>
+            <p class="rf-result-sub" id="resultRouteSub">Perbandingan rute tercepat menuju tujuan Anda</p>
+          </div>
+          <div class="rf-result-actions">
+            <button id="toggleCompareBtn" class="rf-pill-btn" type="button">
+              <span>⚡ Bandingkan Rute Lambat</span>
+            </button>
+            <button id="saveCurrentRouteBtn" class="rf-pill-btn" type="button">
+              <span>🔖 Simpan rute</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Route Options Strip -->
+        <div class="rf-options-bar" id="routeOptionsList"></div>
+
+        <!-- Efficiency Alert Banner -->
+        <div class="rf-eff-banner" id="efficiencyBanner" hidden>
+          <div class="rf-eff-icon">⚡</div>
+          <div>
+            <div class="rf-eff-title" id="effTitle">Hemat waktu dibanding rute memutar</div>
+            <div class="rf-eff-desc" id="effDesc"></div>
+          </div>
+        </div>
+
+        <!-- 3 KPI Cards (Figma Layout) -->
+        <div class="rf-kpi-grid" id="resultKpiGrid"></div>
+
+        <!-- Main 2-Column Result Grid -->
+        <div class="rf-result-grid">
+          <!-- Left: Urutan Stasiun & Panduan Langkah Demi Langkah -->
+          <div class="rf-card rf-timeline-card">
+            <div class="rf-card-head">
+              <div>
+                <h2 class="rf-card-title">Urutan stasiun &amp; panduan rute</h2>
+                <p class="rf-card-sub">Klik stasiun atau halte untuk melihat posisinya di peta</p>
+              </div>
+            </div>
+            <div id="routeTimelineBody"></div>
+          </div>
+
+          <!-- Right: Map + Boarding Card + Pre-Departure Tips -->
+          <div class="rf-result-right">
+            <div class="rf-card rf-map-card">
+              <div class="rf-card-head rf-map-card-head">
+                <div>
+                  <h2 class="rf-card-title">Peta Rute Perjalanan</h2>
+                  <p class="rf-card-sub">Jalur KRL, TransJakarta &amp; akses jalan kaki</p>
+                </div>
+                <button id="fitMapBtn" class="rf-mini-btn" type="button">Pusatkan Peta</button>
+              </div>
+              <div class="rf-map-wrap">
+                <div id="map" class="rf-map-canvas"></div>
+                <div id="mapPickerToast" class="rf-map-toast" hidden>
+                  <span id="mapPickerText">Klik peta untuk memilih titik</span>
+                  <button id="cancelMapPickBtn" type="button">Batal</button>
+                </div>
+              </div>
+              <div class="rf-map-legend-inline">
+                <span><i class="dot-swatch" style="background:#10B981"></i> Akses/Jalan</span>
+                <span><i class="dot-swatch" style="background:#E11D48"></i> KRL Bogor</span>
+                <span><i class="dot-swatch" style="background:#0284C7"></i> KRL Cikarang</span>
+                <span><i class="dot-swatch" style="background:#16A34A"></i> KRL Serpong</span>
+                <span><i class="dot-swatch" style="background:#1D4ED8"></i> TransJakarta</span>
+                <span><i class="dot-swatch" style="background:#DC2626"></i> Rute Lambat</span>
+              </div>
+            </div>
+
+            <div class="rf-card" id="boardingSummaryCard"></div>
+            <div class="rf-card" id="preDepartureTipsCard"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: JARINGAN KRL & TRANSJAKARTA -->
+      <section class="rf-view" id="viewNetwork">
+        <div class="rf-page-head">
+          <div>
+            <h1 class="rf-page-title">Jaringan KRL &amp; TransJakarta</h1>
+            <p class="rf-page-sub">Eksplorasi jalur komuter, titik transit antarmoda, dan stasiun/halte utama Jabodetabek</p>
+          </div>
+          <div class="rf-tab-switch" id="networkModeSwitch">
+            <button class="rf-tab-btn active" data-netmode="schematic" type="button">Peta Skematis KRL</button>
+            <button class="rf-tab-btn" data-netmode="live" type="button">Peta Live Jabodetabek</button>
+          </div>
+        </div>
+
+        <div class="rf-network-grid">
+          <div class="rf-card rf-net-map-card">
+            <div class="rf-card-head">
+              <div>
+                <h2 class="rf-card-title" id="networkPanelTitle">Peta Jalur KRL Jabodetabek</h2>
+                <p class="rf-card-sub" id="networkPanelSub">Klik stasiun untuk melihat jalur atau langsung rencanakan rute</p>
+              </div>
+              <span class="rf-badge-pill" id="selectedLineBadge">Semua Jalur</span>
+            </div>
+
+            <!-- Schematic SVG Map -->
+            <div id="schematicMapWrap" class="rf-schematic-wrap"></div>
+            <!-- Live Leaflet Network Map -->
+            <div id="networkLiveMapWrap" class="rf-net-live-wrap" hidden>
+              <div id="networkMap" class="rf-net-map-canvas"></div>
+            </div>
+          </div>
+
+          <div class="rf-card">
+            <div class="rf-card-head">
+              <div>
+                <h2 class="rf-card-title">Jalur pilihan</h2>
+                <p class="rf-card-sub">Pilih jalur untuk menyorot rute &amp; melihat interval</p>
+              </div>
+            </div>
+            <div class="rf-lines-list" id="networkLinesList"></div>
+          </div>
+        </div>
+
+        <div class="rf-card rf-bottom-cta-card">
+          <div>
+            <div class="rf-cta-eyebrow">TIPS TRANSIT</div>
+            <h3 class="rf-cta-title">Kenali titik transit sebelum berangkat.</h3>
+            <p class="rf-cta-sub">Hub Manggarai, Tanah Abang, Duri, Dukuh Atas, dan Cawang menghubungkan lintas KRL &amp; koridor TransJakarta.</p>
+          </div>
+          <button id="netToPlanBtn" class="rf-btn-primary" type="button">Rencanakan rute →</button>
+        </div>
+      </section>
+
+      <!-- VIEW 3: JADWAL KERETA & BUS -->
+      <section class="rf-view" id="viewSchedule">
+        <div class="rf-page-head">
+          <div>
+            <h1 class="rf-page-title">Jadwal kereta &amp; bus</h1>
+            <p class="rf-page-sub">Lihat estimasi jam keberangkatan berikutnya berdasarkan stasiun/halte dan jam sibuk</p>
+          </div>
+        </div>
+
+        <!-- Schedule Filter Bar -->
+        <div class="rf-card rf-sched-filter">
+          <div class="rf-sched-field">
+            <label for="schedOriginSelect">STASIUN / HALTE ASAL</label>
+            <select id="schedOriginSelect"></select>
+          </div>
+          <div class="rf-sched-field">
+            <label for="schedLineSelect">JALUR &amp; ARAH TUJUAN</label>
+            <select id="schedLineSelect"></select>
+          </div>
+          <div class="rf-sched-field rf-sched-time">
+            <label for="schedTimeInput">JAM MULAI</label>
+            <input id="schedTimeInput" type="time" class="mono" />
+          </div>
+          <button id="schedApplyBtn" class="rf-btn-primary" type="button">Tampilkan →</button>
+        </div>
+
+        <div class="rf-sched-grid">
+          <div class="rf-card">
+            <div class="rf-card-head">
+              <div>
+                <h2 class="rf-card-title" id="schedTableTitle">Manggarai → Jakarta Kota</h2>
+                <p class="rf-card-sub" id="schedTableSub">Menampilkan keberangkatan terdekat sesuai jadwal operasional</p>
+              </div>
+            </div>
+            <div class="rf-table-wrap">
+              <table class="rf-table">
+                <thead>
+                  <tr>
+                    <th>Berangkat</th>
+                    <th>Tiba Akhir</th>
+                    <th>Layanan / Jalur</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="schedTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="rf-sched-right">
+            <div class="rf-card rf-next-dep-card" id="schedNextCard"></div>
+            <div class="rf-card">
+              <div class="rf-info-badge">PANDUAN JADWAL</div>
+              <h3 class="rf-card-title" style="margin-top:8px;">Kiat perjalanan cepat</h3>
+              <p class="rf-card-sub" style="margin-top:6px;line-height:1.55;">
+                Pada jam sibuk (<strong>06:30–09:30</strong> dan <strong>16:30–20:00 WIB</strong>), headway KRL dan TransJakarta koridor utama dipadatkan setiap 4–8 menit. Datang 5 menit lebih awal sebelum jam keberangkatan agar tidak tertinggal rangkaian.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: TERSIMPAN -->
+      <section class="rf-view" id="viewSaved">
+        <div class="rf-page-head">
+          <div>
+            <h1 class="rf-page-title">Tersimpan</h1>
+            <p class="rf-page-sub">Akses cepat rute harian favorit yang telah Anda simpan</p>
+          </div>
+        </div>
+
+        <div id="savedFeaturedSlot"></div>
+
+        <div class="rf-saved-grid">
+          <div class="rf-card">
+            <div class="rf-card-head">
+              <div>
+                <h2 class="rf-card-title">Rute tersimpan lainnya</h2>
+                <p class="rf-card-sub">Klik Buka untuk langsung menghitung jadwal keberangkatan saat ini</p>
+              </div>
+            </div>
+            <div class="rf-saved-list" id="savedRoutesList"></div>
+          </div>
+
+          <div class="rf-card rf-info-highlight">
+            <div class="rf-info-badge">KOLEKSI RUTE</div>
+            <h2 class="rf-info-title">Simpan rute yang sering kamu pakai.</h2>
+            <p class="rf-info-body">
+              Setiap rute yang Anda cari di halaman Rencanakan bisa disimpan agar langsung tampil lengkap dengan jadwal keberangkatan terbaru kapan saja.
+            </p>
+            <button id="savedToPlanBtn" class="rf-btn-primary" type="button" style="margin-top:16px;width:fit-content;">
+              Cari rute baru →
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Map Pick Banner when triggered from View Plan -->
+  <div id="globalPickModal" class="rf-global-pick-modal" hidden>
+    <div class="rf-global-pick-box">
+      <div class="rf-gp-head">
+        <strong id="gpTitle">Pilih titik di peta Jabodetabek</strong>
+        <button id="gpCloseBtn" class="rf-mini-btn" type="button">Batal</button>
+      </div>
+      <div id="pickerMap" class="rf-picker-map"></div>
+    </div>
+  </div>
+
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+  <script src="data/transit-network.js"></script>
+  <script src="js/router.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
